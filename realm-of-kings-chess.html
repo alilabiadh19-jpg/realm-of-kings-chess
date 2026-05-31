@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Realm of Kings — Medieval Chess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #c8902a;
+  --gold-light: #f0c060;
+  --gold-dim: #8b6020;
+  --parchment: #f0d090;
+  --ink: #1a0e05;
+  --stone: #2a1a08;
+  --stone-light: #3a2510;
+  --blood: #8b1a1a;
+  --silver: #c0c8d0;
+  --square-light: #e8c87a;
+  --square-dark: #7a4e1e;
+  --board-border: #5a3510;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #0d0802;
+  color: var(--parchment);
+  font-family: 'Cinzel', serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* === BACKGROUND === */
+.bg-texture {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 20%, #2a1a0820 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, #1a0a0520 0%, transparent 50%);
+}
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(200,144,42,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200,144,42,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* === HEADER === */
+header {
+  text-align: center;
+  padding: 28px 20px 14px;
+  position: relative; z-index: 2;
+}
+.header-ornament {
+  display: flex; align-items: center; justify-content: center; gap: 16px;
+  margin-bottom: 6px;
+}
+.ornament-line {
+  height: 1px; width: 120px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+h1 {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(22px, 4vw, 40px);
+  font-weight: 900;
+  color: var(--gold-light);
+  letter-spacing: .12em;
+  text-shadow: 0 0 40px rgba(200,144,42,.4), 0 2px 0 #000;
+  line-height: 1.1;
+}
+.subtitle {
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  color: var(--gold-dim);
+  font-size: 13px;
+  letter-spacing: .15em;
+  margin-top: 4px;
+}
+
+/* === LAYOUT === */
+#app {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 0 20px 40px;
+  position: relative; z-index: 2;
+}
+
+/* === SIDEBAR === */
+.sidebar {
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+.panel {
+  background: linear-gradient(135deg, #1e1208, #140c04);
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+  padding: 14px;
+  position: relative;
+}
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(200,144,42,.15);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.panel-title {
+  font-size: 10px;
+  letter-spacing: .2em;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(200,144,42,.2);
+}
+#status-text {
+  font-family: 'IM Fell English', serif;
+  font-size: 15px;
+  color: var(--gold-light);
+  line-height: 1.5;
+  text-align: center;
+}
+.captured-pieces { font-size: 16px; line-height: 1.8; min-height: 28px; }
+.cap-label { font-size: 10px; color: var(--gold-dim); letter-spacing:.1em; margin-bottom: 3px; }
+
+.btn-group { display: flex; flex-direction: column; gap: 8px; }
+.medieval-btn {
+  background: linear-gradient(135deg, #2a1a08, #1a0e04);
+  border: 1px solid var(--gold-dim);
+  color: var(--gold-light);
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: .1em;
+  padding: 9px 12px;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: all .2s;
+  text-transform: uppercase;
+}
+.medieval-btn:hover { background: linear-gradient(135deg,#3a2510,#2a1808); border-color: var(--gold); color: #fff; }
+.medieval-btn.active { border-color: var(--gold); background: linear-gradient(135deg,#4a2e10,#3a2008); }
+
+.voice-toggle { display:flex; align-items:center; gap:8px; }
+.voice-toggle input[type=checkbox] { accent-color: var(--gold); width:14px; height:14px; cursor:pointer; }
+.voice-toggle label { font-size:11px; color:var(--gold-dim); cursor:pointer; letter-spacing:.05em; }
+
+/* === BOARD WRAPPER === */
+.board-area { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+.board-outer {
+  background: linear-gradient(145deg, #3a2510, #1e1008);
+  border: 3px solid var(--gold-dim);
+  padding: 14px;
+  border-radius: 6px;
+  box-shadow: 0 0 60px rgba(0,0,0,.8), inset 0 0 20px rgba(0,0,0,.5);
+  position: relative;
+}
+.board-outer::before {
+  content: '';
+  position: absolute; inset: 5px;
+  border: 1px solid rgba(200,144,42,.25);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Corner ornaments */
+.board-outer::after {
+  content: '⚜';
+  position: absolute; top: 3px; left: 50%;
+  transform: translateX(-50%);
+  color: var(--gold-dim);
+  font-size: 12px;
+}
+
+.board-coords-wrap { display: flex; }
+.coords-col { display: flex; flex-direction: column; justify-content: space-around; padding: 2px 6px 2px 0; }
+.coords-row { display: flex; align-items: center; padding-bottom: 2px; }
+.coord { font-size: 10px; color: var(--gold-dim); font-family: 'Cinzel', serif; width: 14px; text-align: center; line-height: 1; }
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(8, 72px);
+  grid-template-rows: repeat(8, 72px);
+  border: 2px solid var(--board-border);
+}
+
+.cell {
+  width: 72px; height: 72px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; position: relative;
+  transition: filter .15s;
+}
+.cell.light { background: var(--square-light); }
+.cell.dark  { background: var(--square-dark); }
+.cell.selected { box-shadow: inset 0 0 0 3px #ffd700; background: #d4b840 !important; }
+.cell.possible::after {
+  content: '';
+  position: absolute; width: 24px; height: 24px;
+  border-radius: 50%;
+  background: rgba(50,200,80,.45);
+  border: 2px solid rgba(50,200,80,.7);
+  pointer-events: none;
+  z-index: 2;
+}
+.cell.possible.occupied::after { background: transparent; box-shadow: inset 0 0 0 3px rgba(200,80,80,.8); width: 68px; height: 68px; border-radius: 0; border: 3px solid rgba(220,60,60,.7); }
+.cell:hover { filter: brightness(1.12); }
+.cell.last-from { box-shadow: inset 0 0 0 3px rgba(200,200,50,.4); }
+.cell.last-to   { box-shadow: inset 0 0 0 3px rgba(200,200,50,.6); }
+
+/* === SVG PIECES === */
+.piece-svg { width: 62px; height: 62px; pointer-events: none; }
+
+/* === PROMOTION OVERLAY === */
+#promo-overlay {
+  display: none; position: absolute; inset: 0;
+  background: rgba(10,5,0,.92); z-index: 50;
+  align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+  border-radius: 4px;
+}
+#promo-overlay.active { display: flex; }
+.promo-label { font-size: 14px; letter-spacing: .12em; color: var(--gold-light); }
+.promo-opts { display: flex; gap: 10px; }
+.promo-btn {
+  width: 72px; height: 72px; background: #2a1a08;
+  border: 2px solid var(--gold-dim); border-radius: 4px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+}
+.promo-btn:hover { border-color: var(--gold-light); background: #3a2510; transform: scale(1.08); }
+
+/* === CUTSCENE === */
+#cs-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.95); z-index: 9999;
+  align-items: center; justify-content: center;
+}
+#cs-overlay.active { display: flex; }
+
+#cs-box {
+  width: 680px; max-width: 96vw;
+  background: #0a0500;
+  border: 3px solid var(--gold-dim);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  animation: csEnter .35s cubic-bezier(.22,1,.36,1);
+}
+@keyframes csEnter { from { transform: scale(.88) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+#cs-box::before {
+  content: ''; position: absolute; inset: 5px;
+  border: 1px solid rgba(200,144,42,.2);
+  border-radius: 3px; pointer-events: none; z-index: 1;
+}
+
+#cs-canvas { display: block; width: 100%; height: 300px; }
+
+#cs-skip {
+  position: absolute; top: 10px; right: 14px;
+  font-family: 'Cinzel', serif; font-size: 10px;
+  color: rgba(200,144,42,.4); cursor: pointer; z-index: 10;
+  padding: 4px 10px;
+  border: 1px solid rgba(200,144,42,.2); border-radius: 3px;
+  letter-spacing: .1em; transition: all .2s; text-transform: uppercase;
+}
+#cs-skip:hover { color: var(--gold); border-color: rgba(200,144,42,.5); }
+
+#cs-dialogue {
+  padding: 16px 24px 18px;
+  background: linear-gradient(180deg, #0f0802, #0a0500);
+  border-top: 2px solid rgba(200,144,42,.3);
+  min-height: 120px;
+}
+.cs-divider {
+  height: 2px; margin-bottom: 12px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+}
+#cs-speaker {
+  font-size: 11px; font-weight: 700; color: var(--gold);
+  letter-spacing: .2em; text-transform: uppercase; margin-bottom: 8px;
+}
+#cs-text {
+  font-family: 'IM Fell English', serif;
+  font-size: 17px; color: #e8d0a0; line-height: 1.6;
+  min-height: 50px; font-style: italic;
+}
+#cs-next {
+  display: block; width: 100%; margin-top: 14px;
+  padding: 10px 20px;
+  font-family: 'Cinzel', serif; font-size: 11px;
+  letter-spacing: .15em; text-transform: uppercase;
+  color: var(--gold); background: transparent;
+  border: 1px solid var(--gold-dim); border-radius: 3px;
+  cursor: pointer; transition: all .2s;
+}
+#cs-next:hover { background: rgba(200,144,42,.1); border-color: var(--gold); color: #fff; }
+
+/* === TOAST === */
+#toast {
+  position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+  background: #1e1208; border: 1px solid var(--gold-dim);
+  color: var(--gold-light); font-size: 13px; letter-spacing: .08em;
+  padding: 10px 24px; border-radius: 3px; z-index: 100;
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+  font-family: 'Cinzel', serif;
+}
+#toast.show { opacity: 1; }
+
+/* === MOVE LOG === */
+#move-log {
+  max-height: 160px; overflow-y: auto;
+  font-family: 'IM Fell English', serif;
+  font-size: 12px; color: var(--gold-dim);
+  line-height: 1.7;
+}
+#move-log::-webkit-scrollbar { width: 4px; }
+#move-log::-webkit-scrollbar-track { background: transparent; }
+#move-log::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+/* === DIFFICULTY === */
+select.medieval-select {
+  width: 100%; background: #1a0e04; border: 1px solid var(--gold-dim);
+  color: var(--gold-light); font-family: 'Cinzel', serif; font-size: 11px;
+  padding: 7px 10px; border-radius: 3px; cursor: pointer;
+  letter-spacing: .05em; outline: none;
+}
+select.medieval-select option { background: #1a0e04; }
+
+</style>
+</head>
+<body>
+
+<div class="bg-texture"></div>
+<div class="bg-grid"></div>
+
+<header>
+  <div class="header-ornament">
+    <div class="ornament-line"></div>
+    <span style="color:var(--gold);font-size:20px;">⚔</span>
+    <div class="ornament-line"></div>
+  </div>
+  <h1>Realm of Kings</h1>
+  <div class="subtitle">— A Chronicle of Medieval War —</div>
+</header>
+
+<div id="app">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar">
+    <div class="panel">
+      <div class="panel-title">⚜ Status</div>
+      <div id="status-text">White's Turn</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">⚔ Spoils of War</div>
+      <div class="cap-label">White seized:</div>
+      <div class="captured-pieces" id="cap-w"></div>
+      <div class="cap-label" style="margin-top:8px">Black seized:</div>
+      <div class="captured-pieces" id="cap-b"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">⚙ Controls</div>
+      <div class="btn-group">
+        <button class="medieval-btn" onclick="newGame()">New Battle</button>
+        <div>
+          <div class="cap-label" style="margin-bottom:5px">Difficulty</div>
+          <select class="medieval-select" id="difficulty">
+            <option value="1">Peasant (Easy)</option>
+            <option value="2" selected>Knight (Medium)</option>
+            <option value="3">King (Hard)</option>
+          </select>
+        </div>
+        <div class="voice-toggle" style="margin-top:4px">
+          <input type="checkbox" id="voiceToggle" checked>
+          <label for="voiceToggle">Voice Lines</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">📜 Chronicle</div>
+      <div id="move-log">The battle begins...</div>
+    </div>
+  </div>
+
+  <!-- BOARD -->
+  <div class="board-area">
+    <div class="board-outer">
+      <div class="board-coords-wrap">
+        <div class="coords-col" id="rank-labels"></div>
+        <div>
+          <div id="board" style="position:relative;">
+            <div id="promo-overlay">
+              <div class="promo-label">Choose thy champion:</div>
+              <div class="promo-opts" id="promo-opts"></div>
+            </div>
+          </div>
+          <div class="coords-row" id="file-labels" style="padding-left:2px;"></div>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--gold-dim);letter-spacing:.1em;text-align:center;font-family:'IM Fell English',serif;font-style:italic;">
+      You command the White forces
+    </div>
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="sidebar">
+    <div class="panel">
+      <div class="panel-title">⚜ Pieces Legend</div>
+      <div id="legend" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;color:var(--gold-dim);">
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📖 How to Play</div>
+      <div style="font-family:'IM Fell English',serif;font-style:italic;font-size:12px;color:var(--gold-dim);line-height:1.7;">
+        Click a piece to select, then click a green dot to move.<br><br>
+        Capturing an enemy triggers a battle cutscene with voice lines!<br><br>
+        Promote pawns to greater warriors when they reach the far rank.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- CUTSCENE OVERLAY -->
+<div id="cs-overlay">
+  <div id="cs-box">
+    <canvas id="cs-canvas" width="680" height="300"></canvas>
+    <span id="cs-skip">Flee ✕</span>
+    <div id="cs-dialogue">
+      <div class="cs-divider"></div>
+      <div id="cs-speaker"></div>
+      <div id="cs-text"></div>
+      <button id="cs-next">Advance ▶</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// SVG PIECE DEFINITIONS
+// ============================================================
+function makePieceSVG(type, color) {
+  const isW = color === 'w';
+  const fill = isW ? '#f5e8c0' : '#1a0e08';
+  const stroke = isW ? '#8b6020' : '#c8902a';
+  const accent = isW ? '#c8902a' : '#f0c060';
+  const shadow = isW ? 'rgba(0,0,0,.4)' : 'rgba(0,0,0,.6)';
+
+  const base = `
+    <ellipse cx="31" cy="60" rx="22" ry="4" fill="${shadow}"/>
+    <ellipse cx="31" cy="58" rx="20" ry="3" fill="${stroke}" opacity=".5"/>
+  `;
+
+  const pieces = {
+    K: `<g>
+      ${base}
+      <rect x="18" y="52" width="26" height="6" rx="2" fill="${stroke}"/>
+      <rect x="14" y="48" width="34" height="6" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="20" y="30" width="22" height="20" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="24" y="20" width="14" height="16" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="28" y="10" width="6" height="16" rx="1" fill="${accent}"/>
+      <rect x="24" y="15" width="14" height="4" rx="1" fill="${accent}"/>
+      <circle cx="31" cy="8" r="4" fill="${accent}" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="31" cy="8" r="2" fill="${fill}"/>
+      <rect x="22" y="36" width="4" height="8" fill="${accent}" rx="1"/>
+      <rect x="37" y="36" width="4" height="8" fill="${accent}" rx="1"/>
+    </g>`,
+
+    Q: `<g>
+      ${base}
+      <ellipse cx="31" cy="50" rx="18" ry="5" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="18" y="33" width="26" height="18" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="31" cy="33" rx="13" ry="5" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="31" cy="22" rx="8" ry="12" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="18" cy="14" r="3.5" fill="${accent}" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="31" cy="10" r="4" fill="${accent}" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="44" cy="14" r="3.5" fill="${accent}" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="24" cy="12" r="2.5" fill="${accent}" stroke="${stroke}" stroke-width=".8"/>
+      <circle cx="38" cy="12" r="2.5" fill="${accent}" stroke="${stroke}" stroke-width=".8"/>
+      <circle cx="31" cy="34" r="3" fill="${accent}"/>
+    </g>`,
+
+    R: `<g>
+      ${base}
+      <rect x="16" y="50" width="30" height="6" rx="2" fill="${stroke}"/>
+      <rect x="18" y="44" width="26" height="8" rx="1" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="20" y="28" width="22" height="18" rx="1" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="18" y="22" width="26" height="8" rx="1" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="16" y="14" width="6" height="10" rx="1" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="25" y="14" width="12" height="10" rx="1" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="40" y="14" width="6" height="10" rx="1" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="22" y="36" width="3" height="5" fill="${accent}" rx="1"/>
+      <rect x="37" y="36" width="3" height="5" fill="${accent}" rx="1"/>
+    </g>`,
+
+    B: `<g>
+      ${base}
+      <ellipse cx="31" cy="51" rx="14" ry="5" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="31" cy="47" rx="12" ry="4" fill="${stroke}"/>
+      <ellipse cx="31" cy="44" rx="10" ry="4" fill="${fill}" stroke="${stroke}" stroke-width="1"/>
+      <ellipse cx="31" cy="32" rx="8" ry="14" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="31" cy="18" rx="5" ry="7" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <line x1="26" y1="18" x2="36" y2="18" stroke="${accent}" stroke-width="1.5"/>
+      <circle cx="31" cy="12" r="3.5" fill="${accent}" stroke="${stroke}" stroke-width="1"/>
+      <circle cx="31" cy="12" r="1.5" fill="${fill}"/>
+      <circle cx="31" cy="32" r="3" fill="${accent}" opacity=".6"/>
+    </g>`,
+
+    N: `<g>
+      ${base}
+      <rect x="20" y="50" width="22" height="6" rx="2" fill="${stroke}"/>
+      <rect x="22" y="44" width="18" height="8" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="24" y="36" width="12" height="12" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <path d="M26 36 Q20 28 22 18 Q25 10 32 8 Q40 8 42 14 Q44 20 38 26 Q34 30 28 32 L26 36Z"
+        fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="34" cy="15" r="2.5" fill="${isW?'#1a0e08':'#f5e8c0'}"/>
+      <path d="M22 20 Q18 24 20 30" fill="none" stroke="${accent}" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M38 12 Q44 14 42 20" fill="none" stroke="${accent}" stroke-width="1" stroke-linecap="round"/>
+    </g>`,
+
+    P: `<g>
+      ${base}
+      <ellipse cx="31" cy="52" rx="14" ry="4" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <rect x="25" y="40" width="12" height="14" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <ellipse cx="31" cy="40" rx="9" ry="4" fill="${stroke}"/>
+      <ellipse cx="31" cy="38" rx="8" ry="3.5" fill="${fill}" stroke="${stroke}" stroke-width="1"/>
+      <ellipse cx="31" cy="28" rx="9" ry="11" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="31" cy="17" r="5" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>
+      <circle cx="31" cy="17" r="2.5" fill="${accent}" opacity=".7"/>
+    </g>`
+  };
+
+  return `<svg class="piece-svg" viewBox="0 0 62 66" xmlns="http://www.w3.org/2000/svg">${pieces[type]||''}</svg>`;
+}
+
+// ============================================================
+// CHESS ENGINE
+// ============================================================
+const TITLE = {K:'King',Q:'Queen',R:'Rook',B:'Bishop',N:'Knight',P:'Pawn'};
+const ROLE = {K:'Sovereign',Q:'High Sorceress',R:'Castle Warden',B:'Holy Bishop',N:'Knight Errant',P:'Footsoldier'};
+
+const VOICE_LINES = {
+  K: {
+    a: ["By royal decree, your reign is hereby ENDED!","I have crossed kingdoms for this moment — face me!","The crown falls to the worthy!","Stand down, usurper!"],
+    d: ["You dare challenge your sovereign?!","A king does not kneel!","Guards! To arms — PROTECT THE THRONE!","I shall not fall without a fight!"]
+  },
+  Q: {
+    a: ["Your dark sorcery ends TODAY!","I command the arcane arts — and they answer to ME!","No enchantress can stand against my power!","You shall be uncrowned!"],
+    d: ["You challenge the most powerful piece on the board?!","I have vanquished armies with a single spell!","Fool... you have sealed your fate!","Feel the wrath of a queen SCORNED!"]
+  },
+  R: {
+    a: ["No castle wall can stop righteous fury!","I'll reduce your tower to rubble!","The siege begins NOW!","Your fortress falls this day!"],
+    d: ["These walls have never been breached!","I'll defend this tower with my dying breath!","No army breaks through MY gates!","Rain down arrows — HOLD THE LINE!"]
+  },
+  B: {
+    a: ["Your false prayers offer no salvation!","The sacred diagonal belongs to God's chosen!","Repent, heretic!","Heaven's blade falls upon thee!"],
+    d: ["Blasphemer — you trespass on holy ground!","The Bishop's blessing shall SMITE thee!","I am shielded by divine grace!","You'll find no mercy here!"]
+  },
+  N: {
+    a: ["The knight strikes from where none expect!","For honour and glory — CHARGE!","En garde! My lance thirsts for glory!","No foe outmaneuvers a true knight!"],
+    d: ["I've unhorsed better knights than thee!","My honour demands this challenge be met!","A true knight fears no one!","My steed does not tire — my lance does not BREAK!"]
+  },
+  P: {
+    a: ["Even the humblest soldier can change history!","I fight for hearth, home, and KING!","They said a pawn cannot win... they were WRONG!","One step at a time — forward!"],
+    d: ["I guard this square with my LIFE!","A soldier's post is sacred — none shall pass!","You'll not take me without a fight!","Small I may be, but my resolve is IRON!"]
+  }
+};
+
+const NARRATOR_LINES = {
+  K: "The sovereign has fallen! The kingdom trembles!",
+  Q: "The high sorceress is vanquished! A mighty blow!",
+  R: "The castle crumbles! The fortress is breached!",
+  B: "The bishop's prayers go unanswered this day!",
+  N: "The knight errant rides no more!",
+  P: "A brave footsoldier falls in honourable service!"
+};
+
+// Board state
+let board=[], turn='w', sel=null, legalMoves=[], capW=[], capB=[];
+let lastFrom=null, lastTo=null;
+let csQueue=[], csIdx=0, csCb=null, csAtkPiece, csDefPiece;
+let animId=null, animT=0, csPhase='taunt';
+let moveLog=[];
+let voiceEnabled=true;
+let synth=window.speechSynthesis;
+
+function newGame() {
+  const back=['R','N','B','Q','K','B','N','R'];
+  board=Array(8).fill(null).map(()=>Array(8).fill(null));
+  for(let c=0;c<8;c++){board[0][c]='b'+back[c];board[1][c]='bP';board[6][c]='wP';board[7][c]='w'+back[c];}
+  turn='w'; sel=null; legalMoves=[]; capW=[]; capB=[];
+  lastFrom=null; lastTo=null; moveLog=[];
+  document.getElementById('status-text').textContent="White's Turn";
+  document.getElementById('cap-w').textContent='';
+  document.getElementById('cap-b').textContent='';
+  document.getElementById('move-log').textContent='The battle begins...';
+  buildCoords();
+  buildLegend();
+  renderBoard();
+  toast('A new battle commences!');
+}
+
+function buildCoords() {
+  const files=['a','b','c','d','e','f','g','h'];
+  const ranks=['8','7','6','5','4','3','2','1'];
+  const rc=document.getElementById('rank-labels');
+  const fc=document.getElementById('file-labels');
+  rc.innerHTML=''; fc.innerHTML='';
+  ranks.forEach(r=>{const d=document.createElement('div');d.className='coord';d.textContent=r;rc.appendChild(d);});
+  files.forEach(f=>{const d=document.createElement('div');d.className='coord';d.style.width='72px';d.style.textAlign='center';d.textContent=f;fc.appendChild(d);});
+}
+
+function buildLegend() {
+  const leg=document.getElementById('legend');
+  leg.innerHTML='';
+  ['K','Q','R','B','N','P'].forEach(t=>{
+    const d=document.createElement('div');
+    d.style.display='flex';d.style.alignItems='center';d.style.gap='5px';
+    d.innerHTML=`<svg viewBox="0 0 62 66" width="22" height="22">${makePieceSVG(t,'w').match(/<g>[\s\S]*<\/g>/)?.[0]||''}</svg><span style="font-size:10px;letter-spacing:.05em;">${TITLE[t]}</span>`;
+    d.innerHTML=`<div style="width:22px;height:22px;">${makePieceSVG(t,'w')}</div><span style="font-size:10px;letter-spacing:.05em;">${TITLE[t]}</span>`;
+    leg.appendChild(d);
+  });
+}
+
+function renderBoard() {
+  const el=document.getElementById('board');
+  const existingPromo=document.getElementById('promo-overlay');
+  el.innerHTML='';
+  el.appendChild(existingPromo);
+
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const cell=document.createElement('div');
+    cell.className='cell '+((r+c)%2===0?'light':'dark');
+    cell.dataset.r=r; cell.dataset.c=c;
+    if(sel&&sel[0]===r&&sel[1]===c) cell.classList.add('selected');
+    if(legalMoves.some(m=>m[0]===r&&m[1]===c)){
+      cell.classList.add('possible');
+      if(board[r][c]) cell.classList.add('occupied');
+    }
+    if(lastFrom&&lastFrom[0]===r&&lastFrom[1]===c) cell.classList.add('last-from');
+    if(lastTo&&lastTo[0]===r&&lastTo[1]===c) cell.classList.add('last-to');
+    if(board[r][c]){
+      cell.innerHTML=makePieceSVG(board[r][c][1], board[r][c][0]);
+    }
+    cell.addEventListener('click', onCellClick);
+    el.appendChild(cell);
+  }
+}
+
+function onCellClick(e) {
+  const r=+e.currentTarget.dataset.r, c=+e.currentTarget.dataset.c;
+  const piece=board[r][c];
+  if(sel){
+    const[sr,sc]=sel;
+    if(legalMoves.some(m=>m[0]===r&&m[1]===c)){
+      executeMove(sr,sc,r,c); return;
+    }
+  }
+  if(piece&&piece[0]===turn){
+    sel=[r,c]; legalMoves=getLegal(r,c); renderBoard();
+  } else {
+    sel=null; legalMoves=[]; renderBoard();
+  }
+}
+
+function getLegal(r,c) {
+  const p=board[r][c]; if(!p) return [];
+  return getRaw(r,c,p).filter(([tr,tc])=>{
+    const sv=board[tr][tc],fp=board[r][c];
+    board[tr][tc]=fp; board[r][c]=null;
+    const ok=!isInCheck(turn);
+    board[r][c]=fp; board[tr][tc]=sv; return ok;
+  });
+}
+
+function getRaw(r,c,p) {
+  const col=p[0],t=p[1],en=col==='w'?'b':'w',mv=[];
+  const add=(tr,tc)=>{
+    if(tr<0||tr>7||tc<0||tc>7)return false;
+    if(board[tr][tc]&&board[tr][tc][0]===col)return false;
+    mv.push([tr,tc]); return!board[tr][tc];
+  };
+  const slide=(dr,dc)=>{let tr=r+dr,tc=c+dc;while(add(tr,tc)){tr+=dr;tc+=dc;}};
+  if(t==='P'){
+    const d=col==='w'?-1:1,s=col==='w'?6:1;
+    if(r+d>=0&&r+d<=7&&!board[r+d][c]){mv.push([r+d,c]);if(r===s&&!board[r+2*d][c])mv.push([r+2*d,c]);}
+    [[r+d,c-1],[r+d,c+1]].forEach(([tr,tc])=>{if(tr>=0&&tr<=7&&tc>=0&&tc<=7&&board[tr][tc]&&board[tr][tc][0]===en)mv.push([tr,tc]);});
+  }
+  if(t==='R'||t==='Q')[[1,0],[-1,0],[0,1],[0,-1]].forEach(x=>slide(...x));
+  if(t==='B'||t==='Q')[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(x=>slide(...x));
+  if(t==='N')[[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].forEach(([dr,dc])=>add(r+dr,c+dc));
+  if(t==='K')[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr,dc])=>add(r+dr,c+dc));
+  return mv;
+}
+
+function isInCheck(col) {
+  let kr=-1,kc=-1;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]===col+'K'){kr=r;kc=c;}
+  if(kr<0)return true;
+  const en=col==='w'?'b':'w';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(board[r][c]&&board[r][c][0]===en)
+      if(getRaw(r,c,board[r][c]).some(([tr,tc])=>tr===kr&&tc===kc))return true;
+  return false;
+}
+
+function hasAnyMoves(col){
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(board[r][c]&&board[r][c][0]===col&&getLegal(r,c).length)return true;
+  return false;
+}
+
+const FILE_NAMES=['a','b','c','d','e','f','g','h'];
+function coordName(r,c){return FILE_NAMES[c]+(8-r);}
+
+function executeMove(sr,sc,tr,tc) {
+  const atk=board[sr][sc], def=board[tr][tc];
+  sel=null; legalMoves=[];
+  lastFrom=[sr,sc]; lastTo=[tr,tc];
+
+  const moveName=`${atk[0]==='w'?'⬜':'⬛'} ${TITLE[atk[1]]}: ${coordName(sr,sc)}→${coordName(tr,tc)}${def?' ✝':''}`;
+  moveLog.unshift(moveName);
+  document.getElementById('move-log').innerHTML=moveLog.slice(0,20).map(m=>`<div>${m}</div>`).join('');
+
+  if(def){
+    if(def[0]==='w') capB.push(def); else capW.push(def);
+    openCutscene(atk, def, ()=>{
+      board[tr][tc]=atk; board[sr][sc]=null;
+      handlePromotion(tr,tc,atk,()=>finishTurn());
+    });
+  } else {
+    board[tr][tc]=atk; board[sr][sc]=null;
+    handlePromotion(tr,tc,atk,()=>finishTurn());
+  }
+}
+
+function handlePromotion(r,c,p,cb){
+  if(p[1]==='P'&&(r===0||r===7)){
+    const col=p[0];
+    const ov=document.getElementById('promo-overlay');
+    const op=document.getElementById('promo-opts');
+    op.innerHTML='';
+    ['Q','R','B','N'].forEach(t=>{
+      const btn=document.createElement('div');
+      btn.className='promo-btn';
+      btn.innerHTML=makePieceSVG(t,col);
+      btn.onclick=()=>{board[r][c]=col+t;ov.classList.remove('active');renderBoard();cb();};
+      op.appendChild(btn);
+    });
+    ov.classList.add('active');
+  } else cb();
+}
+
+function finishTurn(){
+  turn=turn==='w'?'b':'w';
+  renderBoard();
+  updateCaptured();
+  const sb=document.getElementById('status-text');
+  if(!hasAnyMoves(turn)){
+    if(isInCheck(turn)){
+      const winner=turn==='w'?'Black':'White';
+      sb.innerHTML=`${winner} claims VICTORY!<br><small style="font-size:11px;opacity:.7">Checkmate</small>`;
+      speak(`Checkmate! ${winner} claims victory!`);
+    } else {
+      sb.textContent='Stalemate — the realm is divided.';
+      speak('Stalemate. The realm is divided.');
+    }
+    return;
+  }
+  if(isInCheck(turn)){
+    sb.innerHTML=`${turn==='w'?'White':'Black'} is in CHECK!`;
+    speak(`${turn==='w'?'White':'Black'} is in check!`);
+  } else {
+    sb.textContent=`${turn==='w'?'White':'Black'}'s Turn`;
+  }
+  if(turn==='b') setTimeout(aiMove, 700);
+}
+
+function updateCaptured(){
+  document.getElementById('cap-w').innerHTML=capW.map(p=>makePieceSVG(p[1],'w')).join('');
+  document.getElementById('cap-b').innerHTML=capB.map(p=>makePieceSVG(p[1],'b')).join('');
+  ['cap-w','cap-b'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.querySelectorAll('.piece-svg').forEach(s=>{s.style.width='22px';s.style.height='22px';});
+  });
+}
+
+// ============================================================
+// AI
+// ============================================================
+const PIECE_VALUES={K:10000,Q:900,R:500,B:330,N:320,P:100};
+
+function scoreBoard(){
+  let s=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=board[r][c];if(!p)continue;
+    const v=PIECE_VALUES[p[1]];
+    s+=p[0]==='b'?v:-v;
+  }
+  return s;
+}
+
+function aiMove(){
+  const diff=+document.getElementById('difficulty').value;
+  const allMoves=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++)
+    if(board[r][c]&&board[r][c][0]==='b')
+      getLegal(r,c).forEach(([tr,tc])=>allMoves.push({sr:r,sc:c,tr,tc}));
+  if(!allMoves.length)return;
+
+  let chosen;
+  if(diff===1){
+    chosen=allMoves[Math.floor(Math.random()*allMoves.length)];
+  } else {
+    // Simple greedy + random
+    const scored=allMoves.map(m=>{
+      const sv=board[m.tr][m.tc];
+      board[m.tr][m.tc]=board[m.sr][m.sc]; board[m.sr][m.sc]=null;
+      let sc=scoreBoard();
+      if(diff===3&&isInCheck('w'))sc+=200;
+      board[m.sr][m.sc]=board[m.tr][m.tc]; board[m.tr][m.tc]=sv;
+      return {...m,score:sc+(diff<3?Math.random()*80:Math.random()*20)};
+    });
+    scored.sort((a,b)=>b.score-a.score);
+    chosen=scored[0];
+  }
+  executeMove(chosen.sr,chosen.sc,chosen.tr,chosen.tc);
+}
+
+// ============================================================
+// VOICE LINES
+// ============================================================
+function speak(text) {
+  if(!voiceEnabled||!synth)return;
+  synth.cancel();
+  const utt=new SpeechSynthesisUtterance(text);
+  utt.rate=0.88; utt.pitch=0.9; utt.volume=1;
+  const voices=synth.getVoices();
+  const preferred=voices.find(v=>v.name.includes('Daniel')||v.name.includes('Google UK')||v.name.includes('English')||v.lang==='en-GB');
+  if(preferred) utt.voice=preferred;
+  synth.speak(utt);
+}
+
+document.getElementById('voiceToggle').addEventListener('change',e=>{
+  voiceEnabled=e.target.checked;
+  if(!voiceEnabled)synth.cancel();
+});
+
+// ============================================================
+// CUTSCENE ENGINE
+// ============================================================
+function rnd(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+function openCutscene(atk,def,cb){
+  csAtkPiece=atk; csDefPiece=def; csCb=cb; csPhase='taunt';
+  const an=atk[0]==='w'?'White':'Black', dn=def[0]==='w'?'White':'Black';
+  const at=atk[1], dt=def[1];
+  const atkTitle=`${an} ${ROLE[at]}`;
+  const defTitle=`${dn} ${ROLE[dt]}`;
+
+  const defLine=rnd(VOICE_LINES[dt].d);
+  const atkLine=rnd(VOICE_LINES[at].a);
+  const narLine=NARRATOR_LINES[dt];
+
+  csQueue=[
+    {sp:defTitle,txt:defLine,ph:'taunt',voice:defLine},
+    {sp:atkTitle,txt:atkLine,ph:'attack',voice:atkLine},
+    {sp:'The Royal Chronicle',txt:narLine,ph:'result',voice:narLine}
+  ];
+  csIdx=0;
+  drawCutsceneFrame('taunt');
+  setDialogue();
+  document.getElementById('cs-overlay').classList.add('active');
+  speak(defLine);
+  document.getElementById('cs-next').onclick=advanceCS;
+  document.getElementById('cs-skip').onclick=closeCS;
+}
+
+function advanceCS(){
+  csIdx++;
+  if(csIdx>=csQueue.length){closeCS();return;}
+  const ph=csQueue[csIdx].ph;
+  csPhase=ph;
+  drawCutsceneFrame(ph);
+  setDialogue();
+  speak(csQueue[csIdx].voice);
+}
+
+function closeCS(){
+  document.getElementById('cs-overlay').classList.remove('active');
+  if(animId){cancelAnimationFrame(animId);animId=null;}
+  synth.cancel();
+  if(csCb){const f=csCb;csCb=null;f();}
+}
+
+function setDialogue(){
+  const q=csQueue[csIdx];
+  document.getElementById('cs-speaker').textContent=q.sp;
+  typewriter('cs-text',q.txt);
+  document.getElementById('cs-next').textContent=csIdx>=csQueue.length-1?'Grant Victory ✓':'Advance ▶';
+}
+
+let typeIv=null;
+function typewriter(id,txt){
+  if(typeIv)clearInterval(typeIv);
+  const el=document.getElementById(id);el.textContent='';let i=0;
+  typeIv=setInterval(()=>{if(i<txt.length)el.textContent+=txt[i++];else clearInterval(typeIv);},22);
+}
+
+// ============================================================
+// CANVAS ANIMATION
+// ============================================================
+const PALETTE={
+  wK:'#FFD700',wQ:'#C090FF',wR:'#70C0FF',wB:'#70FF90',wN:'#FFA070',wP:'#FFFFFF',
+  bK:'#FF3030',bQ:'#AA44FF',bR:'#FF7720',bB:'#00DDAA',bN:'#FF2288',bP:'#C09050'
+};
+
+function drawCutsceneFrame(phase){
+  const cv=document.getElementById('cs-canvas');
+  const ctx=cv.getContext('2d');
+  const W=680,H=300;
+  const atkCol=PALETTE[csAtkPiece]||'#c8902a';
+  const defCol=PALETTE[csDefPiece]||'#c8902a';
+  if(animId){cancelAnimationFrame(animId);animId=null;}
+  animT=0;
+
+  function bg(){
+    ctx.fillStyle='#080402';ctx.fillRect(0,0,W,H);
+    // Stone wall pattern
+    ctx.fillStyle='#110a04';
+    for(let ry=0;ry<5;ry++) for(let cx2=0;cx2<11;cx2++){
+      const ox=ry%2?30:0;
+      ctx.fillRect(cx2*64+ox,ry*48,60,44);
+    }
+    ctx.strokeStyle='#1a0e0680';ctx.lineWidth=1;
+    for(let ry=0;ry<5;ry++){ctx.beginPath();ctx.moveTo(0,ry*48);ctx.lineTo(W,ry*48);ctx.stroke();}
+    for(let cx2=0;cx2<12;cx2++){ctx.beginPath();ctx.moveTo(cx2*64,0);ctx.lineTo(cx2*64,H);ctx.stroke();}
+    // Torch glow left
+    ctx.fillStyle='rgba(255,140,30,0.08)';
+    ctx.beginPath();ctx.arc(60,H/2,120,0,Math.PI*2);ctx.fill();
+    // Torch glow right
+    ctx.fillStyle='rgba(255,140,30,0.08)';
+    ctx.beginPath();ctx.arc(W-60,H/2,120,0,Math.PI*2);ctx.fill();
+    // Ground
+    ctx.fillStyle='#1a0e06';ctx.fillRect(0,230,W,70);
+    ctx.strokeStyle='#3a2010';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,230);ctx.lineTo(W,230);ctx.stroke();
+    // Ground stones
+    for(let i=0;i<10;i++){
+      ctx.strokeStyle='#2a1808';ctx.lineWidth=1;
+      ctx.strokeRect(i*70-5,232,65,26);
+    }
+  }
+
+  function drawHero(x, piece, col, labelText, flip, isDead, bob){
+    ctx.save();
+    if(flip){ctx.translate(x*2,0);ctx.scale(-1,1);}
+    // Shadow
+    ctx.fillStyle='rgba(0,0,0,0.6)';
+    ctx.beginPath();ctx.ellipse(x,228,35,8,0,0,Math.PI*2);ctx.fill();
+    // Aura
+    if(!isDead){
+      ctx.fillStyle=col+'22';
+      ctx.beginPath();ctx.ellipse(x,160+bob,48,80,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=col+'55';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.ellipse(x,160+bob,48,80,0,0,Math.PI*2);ctx.stroke();
+    }
+    // Piece glyph large
+    const glyphs={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
+    const wGlyphs={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'};
+    const isW=piece[0]==='w';
+    const g=isW?wGlyphs[piece[1]]:glyphs[piece[1]];
+    ctx.font=`${isDead?70:80+Math.sin(animT*.04)*3}px serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.globalAlpha=isDead?0.25:1;
+    ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillText(g,x+3,162+bob+3);
+    ctx.fillStyle=isW?'#f0e0b0':col;ctx.fillText(g,x,160+bob);
+    ctx.globalAlpha=1;
+    if(isDead){
+      ctx.font='bold 36px serif';ctx.fillStyle='#FF3030';ctx.globalAlpha=0.7;
+      ctx.fillText('†',x,160);ctx.globalAlpha=1;
+    }
+    // Name plate
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-52,215,104,18);
+    ctx.strokeStyle=col+'80';ctx.lineWidth=1;ctx.strokeRect(x-52,215,104,18);
+    ctx.font='bold 9px Cinzel,serif';ctx.fillStyle=col;ctx.textAlign='center';
+    ctx.fillText(labelText.toUpperCase(),x,227);
+    ctx.restore();
+  }
+
+  function slashEffect(t){
+    const prog=Math.min(t/25,1);
+    if(prog<=0)return;
+    const x1=220,y1=80,x2=460,y2=210;
+    ctx.save();
+    ctx.globalAlpha=prog*0.95;
+    // Main slash
+    ctx.strokeStyle='#FFD700';ctx.lineWidth=4;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1+(x2-x1)*prog,y1+(y2-y1)*prog);ctx.stroke();
+    // Afterglow
+    ctx.strokeStyle='#FFFFFF';ctx.lineWidth=1.5;ctx.globalAlpha=prog*0.4;
+    ctx.beginPath();ctx.moveTo(x1-8,y1+12);ctx.lineTo(x1+(x2-x1-8)*prog,y1+(y2-y1+12)*prog);ctx.stroke();
+    ctx.strokeStyle='#FF8800';ctx.lineWidth=2;ctx.globalAlpha=prog*0.6;
+    ctx.beginPath();ctx.moveTo(x1+8,y1-8);ctx.lineTo(x1+(x2-x1+8)*prog,y1+(y2-y1-8)*prog);ctx.stroke();
+    ctx.restore();
+    // Sparks
+    if(prog>0.5){
+      const sx=x1+(x2-x1)*prog,sy=y1+(y2-y1)*prog;
+      for(let i=0;i<6;i++){
+        const a=Math.random()*Math.PI*2,l=Math.random()*20+10;
+        ctx.save();ctx.globalAlpha=0.8*Math.random();
+        ctx.strokeStyle='#FFD700';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(a)*l,sy+Math.sin(a)*l);ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function shockwaves(t){
+    const prog=Math.min(t/30,1);
+    [35,60,90].forEach((r,i)=>{
+      const p=Math.max(0,prog-i*0.18);if(p<=0)return;
+      ctx.save();ctx.globalAlpha=p*(1-p)*2.2;
+      ctx.strokeStyle=['#FFD700','#FF8800','#FF4400'][i];
+      ctx.lineWidth=3-i*0.5;
+      ctx.beginPath();ctx.arc(340,155,r*prog*1.4,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function victoryRays(t){
+    const prog=Math.min(t/50,1);
+    const cx=450,cy=155;
+    ctx.save();ctx.globalAlpha=prog*0.35;
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      ctx.strokeStyle='#c8902a';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*100*prog,cy+Math.sin(a)*100*prog);ctx.stroke();
+    }
+    ctx.restore();
+    if(prog>0.5){
+      ctx.save();ctx.globalAlpha=(prog-0.5)*2*0.9;
+      ctx.font='bold 24px Cinzel Decorative,Cinzel,serif';
+      ctx.textAlign='center';ctx.fillStyle='#FFD700';
+      ctx.fillText('VICTORY',cx,cy+8);ctx.restore();
+    }
+  }
+
+  function loop(){
+    animT++;
+    bg();
+    const bob=Math.sin(animT*.06)*4;
+    const atkCol2=PALETTE[csAtkPiece]||'#c8902a';
+    const defCol2=PALETTE[csDefPiece]||'#c8902a';
+
+    if(phase==='taunt'){
+      drawHero(150,csDefPiece,defCol2,'Defender',false,false,bob);
+      drawHero(530,csAtkPiece,atkCol2,'Challenger',true,false,bob);
+      // vs text
+      ctx.save();ctx.globalAlpha=0.25+Math.sin(animT*.08)*.1;
+      ctx.font='bold 18px Cinzel,serif';ctx.fillStyle='#c8902a';ctx.textAlign='center';
+      ctx.fillText('— VS —',340,160);ctx.restore();
+    }
+    if(phase==='attack'){
+      const shake=animT<20?Math.sin(animT*.9)*(6-animT*.3):0;
+      ctx.save();ctx.translate(shake,0);
+      drawHero(150,csDefPiece,defCol2,'Defender',false,false,0);
+      ctx.restore();
+      drawHero(530,csAtkPiece,atkCol2,'Challenger',true,false,bob);
+      slashEffect(animT);
+      shockwaves(animT);
+    }
+    if(phase==='result'){
+      drawHero(150,csDefPiece,defCol2,'Fallen',false,true,0);
+      drawHero(530,csAtkPiece,atkCol2,'Victorious',true,false,bob);
+      victoryRays(animT);
+      // Black overlay on defeated side
+      ctx.save();ctx.globalAlpha=0.18;ctx.fillStyle='#000';ctx.fillRect(0,0,340,H);ctx.restore();
+    }
+    animId=requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+let toastTimeout=null;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  if(toastTimeout)clearTimeout(toastTimeout);
+  toastTimeout=setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('load',()=>{
+  // preload voices
+  if(synth.getVoices().length===0) synth.addEventListener('voiceschanged',()=>{});
+  newGame();
+});
+</script>
+</body>
+</html>
